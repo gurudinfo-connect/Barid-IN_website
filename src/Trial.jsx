@@ -19,7 +19,7 @@ export function TrialDialog() {
     <Modal open={open} onClose={() => setOpen(false)} label="Install the Barid-IN free trial" className="dlg">
       <div className="trial">
         <h2>Install the Barid-IN free trial?</h2>
-        <p>Add Barid-IN to your Windows desktop. Download the setup file and run it.</p>
+        <p>Install Barid-IN on your Windows computer. Download the setup file and run it.</p>
         <div className="trial-actions">
           <a className="btn btn-primary" href="/downloads/Barid-IN-Setup.exe" download>Download installer</a>
           <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Not now</button>
@@ -47,7 +47,7 @@ export function TrialSection() {
             </div>
             <ol>
               <li>{os === 'win' ? 'Download and run Barid-IN-Setup.exe.' : 'Download, unzip and run in a terminal: sh install.sh'}</li>
-              <li>Open Barid-IN from your desktop. You need an internet connection.</li>
+              <li>Setup installs the database and app, then adds the Barid-IN icon to your desktop.</li>
             </ol>
             <a className="btn btn-primary" href={os === 'win' ? '/downloads/Barid-IN-Setup.exe' : '/downloads/Barid-IN-Trial.zip'} download>Download installer</a>
           </div>
