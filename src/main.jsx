@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './styles.css';
 import { Site, Header, Footer, DemoDialog, useLocation, navigate } from './shared.jsx';
 import { Home } from './Home.jsx';
+import { TrialDialog } from './Trial.jsx';
 import { DemoPage, Legal, NotFound } from './Pages.jsx';
 import { startAnimations } from './anim.js';
 
@@ -53,6 +54,7 @@ export function App() {
       <Header path={path} />
       {page}
       <Footer />
+      <TrialDialog />
       <DemoDialog open={dlg} onClose={() => setDlg(false)} />
     </Site.Provider>
   );
