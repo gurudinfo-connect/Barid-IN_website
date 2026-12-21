@@ -19,12 +19,7 @@ export function TrialDialog() {
     <Modal open={open} onClose={() => setOpen(false)} label="Install the Barid-IN free trial" className="dlg">
       <div className="trial">
         <h2>Install the Barid-IN free trial?</h2>
-        <p>Run the ticketing tool on your own computer for 30 days.</p>
-        <ol>
-          <li>Install and start Docker Desktop.</li>
-          <li>Download the installer and unzip it.</li>
-          <li>Run install.bat (Windows) or install.sh (Mac/Linux).</li>
-        </ol>
+        <p>Add Barid-IN to your desktop. Download, unzip and run install.bat (Windows) or install.sh (Mac or Linux).</p>
         <div className="trial-actions">
           <a className="btn btn-primary" href="/downloads/Barid-IN-Trial.zip" download>Download installer</a>
           <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Not now</button>
@@ -51,10 +46,9 @@ export function TrialSection() {
               <button type="button" aria-pressed={os === 'unix'} onClick={() => setOs('unix')}>Mac or Linux</button>
             </div>
             <ol>
-              <li>Install and start {os === 'win' ? 'Docker Desktop' : 'Docker (Desktop on Mac, Engine with Compose on Linux)'}.</li>
               <li>Download the installer and unzip it.</li>
               <li>{os === 'win' ? 'Double-click install.bat.' : 'In a terminal, open the folder and run: sh install.sh'}</li>
-              <li>The tool opens at http://localhost:3100. Your login is saved in LOGIN.txt.</li>
+              <li>Open Barid-IN from your desktop. You need an internet connection.</li>
             </ol>
             <a className="btn btn-primary" href="/downloads/Barid-IN-Trial.zip" download>Download installer</a>
           </div>
