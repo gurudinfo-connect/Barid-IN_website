@@ -512,5 +512,15 @@ h4{font-size:1.7rem;line-height:1.08}
 
 .trial{padding:28px}
 .trial h2{margin:0 0 8px}
-.trial ol{padding-left:20px}
+.trial ol,.trial-box ol{padding-left:20px}
 .trial-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.trial-section{padding:40px 16px;scroll-margin-top:90px}
+.trial-box{max-width:640px;margin:0 auto;padding:24px;background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--ink)}
+.switch{display:flex;align-items:center;gap:14px;border:0;background:none;padding:0;font:600 1.15rem var(--sans);color:inherit;text-align:left;cursor:pointer}
+.knob{flex:none;width:52px;height:30px;border-radius:30px;background:var(--soft);position:relative}
+.knob::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
+.switch[aria-checked="true"] .knob{background:var(--green)}
+.switch[aria-checked="true"] .knob::after{transform:translateX(22px)}
+.seg{display:flex;gap:8px;margin-top:20px}
+.seg button{padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:none;font:inherit;color:inherit;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}

@@ -1,4 +1,4 @@
-import { openTrial } from './Trial.jsx';
+import { openTrial, TrialSection } from './Trial.jsx';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import c from './content.js';
 import { Icon, Link, Modal, Field, Honeypot, useForm, useSite, EMAIL, minLen } from './shared.jsx';
@@ -392,7 +392,7 @@ export function Home() {
   }, []);
   return (
     <main id="main">
-      <Hero /><Strip /><Product /><Roles /><Features /><Solutions /><How /><Gallery /><Demo /><Security /><Faq /><CtaBand /><Contact />
+      <Hero /><TrialSection /><Strip /><Product /><Roles /><Features /><Solutions /><How /><Gallery /><Demo /><Security /><Faq /><CtaBand /><Contact />
     </main>
   );
 }
