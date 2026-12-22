@@ -17,7 +17,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const zlib = require('node:zlib');
-const payments = require('./payments');
 
 // ---------- config ----------
 function loadDotEnv(file) {
@@ -62,6 +61,11 @@ if (!ensureWritable(DATA_DIR)) {
   console.error('[data] WARNING: using', fallback, 'instead. Leads there are lost on restart. Fix DATA_DIR permissions on the host.');
   DATA_DIR = fallback;
 }
+
+// Trials, Razorpay payments, licence keys and owner reminders (see billing.js and PAYMENTS.md)
+const billing = require('./billing.js').create({
+  dataDir: DATA_DIR, plansFile: path.join(ROOT, 'config', 'plans.json'), secret: COOKIE_SECRET, env: process.env, log,
+});
 
 // Only these files can ever be served from MEDIA_DIR.
 const MEDIA = {
@@ -154,7 +158,7 @@ const SECURITY_HEADERS = {
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   'Cross-Origin-Opener-Policy': 'same-origin',
-  'Content-Security-Policy': "default-src 'self'; img-src 'self' data: https://*.razorpay.com; media-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' https://checkout.razorpay.com; connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://checkout.razorpay.com; font-src 'self' https://*.razorpay.com; frame-src https://api.razorpay.com https://checkout.razorpay.com; object-src 'none'; base-uri 'self'; form-action 'self' https://api.razorpay.com; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; media-src 'self'; style-src 'self'; script-src 'self' https://checkout.razorpay.com; connect-src 'self'; font-src 'self'; frame-src https://api.razorpay.com https://checkout.razorpay.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
 };
 function send(res, status, body, headers = {}) {
   res.writeHead(status, { ...SECURITY_HEADERS, ...headers });
@@ -202,11 +206,6 @@ async function handleApi(req, res, url) {
   const p = url.pathname;
   const ip = clientIp(req);
 
-  if (p === '/api/pricing' || p.startsWith('/api/pay/') || p === '/api/admin/orders') {
-    const h = { dataDir: DATA_DIR, sendJson, readJson, readBody, sameOrigin, clean, emailRe: EMAIL_RE, ip, log, adminToken: ADMIN_TOKEN };
-    if ((await payments.handle(req, res, url, h)) !== false) return;
-  }
-
   if (p === '/api/health' && req.method === 'GET') return sendJson(res, 200, { ok: true, time: new Date().toISOString() });
 
   if (p === '/api/config' && req.method === 'GET') {
@@ -243,6 +242,68 @@ async function handleApi(req, res, url) {
   if (p === '/api/demo/logout' && req.method === 'POST') {
     setCookie(res, req, '', 0);
     return sendJson(res, 200, { ok: true });
+  }
+
+  if (p === '/api/plans' && req.method === 'GET') return sendJson(res, 200, billing.publicPlans());
+
+  // Installer / app: start the 30-day trial for this computer (idempotent, server-side clock)
+  if (p === '/api/trial/start' && req.method === 'POST') {
+    if (!sameOrigin(req)) return sendJson(res, 403, { error: 'Cross-origin request blocked.' });
+    if (rateLimited('trial:' + ip, 20, 10 * 60_000)) return sendJson(res, 429, { error: 'Too many requests.' });
+    const b = await readJson(req);
+    return sendJson(res, 200, { ok: true, ...billing.trialStart({ machineId: b.machineId, email: b.email }) });
+  }
+
+  // Barid-IN app on launch: is this computer in trial, licensed, or expired?
+  if (p === '/api/access/status' && req.method === 'POST') {
+    if (rateLimited('access:' + ip, 60, 10 * 60_000)) return sendJson(res, 429, { error: 'Too many requests.' });
+    const b = await readJson(req);
+    return sendJson(res, 200, { ok: true, ...billing.accessStatus({ machineId: String(b.machineId || ''), key: String(b.licenseKey || '') }) });
+  }
+
+  // Server-to-server access only: same shared token on public website and ticketing API.
+  // Requests have no browser CORS access and never return licence keys.
+  if ((p === '/api/license/activate' || p === '/api/license/status') && req.method === 'POST') {
+    const secret = process.env.BILLING_API_TOKEN || '';
+    if (secret.length < 32) return sendJson(res, 503, { error: 'Billing connection is not configured.' });
+    if (rateLimited('license:' + ip, 120, 10 * 60_000)) return sendJson(res, 429, { error: 'Too many requests.' });
+    const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    const a = crypto.createHash('sha256').update(token).digest();
+    const b = crypto.createHash('sha256').update(secret).digest();
+    if (!crypto.timingSafeEqual(a, b)) return sendJson(res, 401, { error: 'Unauthorized' });
+    const body = await readJson(req);
+    return sendJson(res, 200, { ok: true, ...(p.endsWith('/activate')
+      ? billing.activateCompany({ companyId: body.companyId, licenseKey: body.licenseKey })
+      : billing.companyLicenseStatus({ companyId: body.companyId })) });
+  }
+
+  if (p === '/api/pay/order' && req.method === 'POST') {
+    if (!sameOrigin(req)) return sendJson(res, 403, { error: 'Cross-origin request blocked.' });
+    if (rateLimited('pay:' + ip, 10, 10 * 60_000)) return sendJson(res, 429, { error: 'Too many attempts. Please wait a few minutes and try again.' });
+    const b = await readJson(req);
+    return sendJson(res, 200, { ok: true, ...(await billing.createOrder(b)) });
+  }
+
+  if (p === '/api/pay/verify' && req.method === 'POST') {
+    if (!sameOrigin(req)) return sendJson(res, 403, { error: 'Cross-origin request blocked.' });
+    if (rateLimited('verify:' + ip, 30, 10 * 60_000)) return sendJson(res, 429, { error: 'Too many attempts.' });
+    const b = await readJson(req);
+    return sendJson(res, 200, { ok: true, ...(await billing.verifyPayment({ orderId: b.razorpay_order_id, paymentId: b.razorpay_payment_id, signature: b.razorpay_signature })) });
+  }
+
+  // Razorpay server-to-server webhook: signature checked on the raw body, no browser origin
+  if (p === '/api/pay/webhook' && req.method === 'POST') {
+    const raw = await readBody(req, 64 * 1024);
+    return sendJson(res, 200, { ok: true, ...(await billing.handleWebhook(raw, req.headers['x-razorpay-signature'])) });
+  }
+
+  if (p === '/api/admin/billing' && req.method === 'GET') {
+    if (!ADMIN_TOKEN) return sendJson(res, 404, { error: 'Not found' });
+    if (rateLimited('admin:' + ip, 20, 10 * 60_000)) return sendJson(res, 429, { error: 'Too many attempts.' });
+    const given = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    const a = crypto.createHash('sha256').update(given).digest(), b = crypto.createHash('sha256').update(ADMIN_TOKEN).digest();
+    if (!crypto.timingSafeEqual(a, b)) return sendJson(res, 401, { error: 'Unauthorized' });
+    return sendJson(res, 200, billing.adminSummary());
   }
 
   if (p === '/api/contact' && req.method === 'POST') {
@@ -362,7 +423,8 @@ const server = http.createServer(async (req, res) => {
     }
     return serveStatic(req, res, url);
   } catch (err) {
-    const status = err.status && err.status < 500 ? err.status : 500;
+    // errors we raise on purpose (expose: true, e.g. "payments not switched on") keep their status and message
+    const status = err.status && (err.status < 500 || err.expose) ? err.status : 500;
     if (status === 500) log('error:', err.message);
     if (!res.headersSent) sendJson(res, status, { error: status === 500 ? 'Something went wrong. Please try again.' : err.message });
     else res.end();
@@ -371,5 +433,6 @@ const server = http.createServer(async (req, res) => {
 
 if (require.main === module) {
   server.listen(PORT, () => log(`Barid-IN website on http://localhost:${PORT} (media: ${MEDIA_DIR})`));
+  if (process.env.DISABLE_REMINDERS !== 'true') billing.startScheduler(60);
 }
 module.exports = { server, sign, verify };

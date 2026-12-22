@@ -1,5 +1,5 @@
 import { openTrial, TrialSection } from './Trial.jsx';
-import { PricingSection } from './Pricing.jsx';
+import { Pricing } from './Pricing.jsx';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import c from './content.js';
 import { Icon, Link, Modal, Field, Honeypot, useForm, useSite, EMAIL, minLen } from './shared.jsx';
@@ -367,7 +367,7 @@ function Contact() {
       <div className="wrap contact-grid">
         <div>
           <h2>Talk to us about Barid-IN</h2>
-          <p>Tell us about your team and what you would like to see. See the pricing section above, or send us a message or request a demo.</p>
+          <p>Tell us about your team and what you would like to see. Indicative pricing is available in our Pricing section. Contact us for final commercial terms or a guided demo.</p>
           {config.contactEmail && <p className="muted">Email: {config.contactEmail}</p>}
         </div>
         <form className="form" noValidate onSubmit={f.submit}>
@@ -393,7 +393,7 @@ export function Home() {
   }, []);
   return (
     <main id="main">
-      <Hero /><TrialSection /><PricingSection /><Strip /><Product /><Roles /><Features /><Solutions /><How /><Gallery /><Demo /><Security /><Faq /><CtaBand /><Contact />
+      <Hero /><TrialSection /><Strip /><Product /><Roles /><Features /><Solutions /><How /><Gallery /><Demo /><Security /><Pricing /><Faq /><CtaBand /><Contact />
     </main>
   );
 }
