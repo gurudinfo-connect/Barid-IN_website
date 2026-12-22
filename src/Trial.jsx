@@ -19,10 +19,9 @@ export function TrialDialog() {
     <Modal open={open} onClose={() => setOpen(false)} label="Install the Barid-IN free trial" className="dlg">
       <div className="trial">
         <h2>Install the Barid-IN free trial?</h2>
-        <p>Get started with a 30-day company trial. The trial installer scripts register a device for follow-up reminders; the ticketing server enforces organisation access.</p>
+        <p>Add Barid-IN to your desktop. Download the setup file and run it.</p>
         <div className="trial-actions">
-          <a className="btn btn-primary" href="/downloads/Barid-IN-Trial.zip" download>Download trial installer scripts</a>
-          <a className="btn btn-ghost" href="/downloads/Barid-IN-Setup.exe" download>Original Windows .exe</a>
+          <a className="btn btn-primary" href="/downloads/Barid-IN-Setup.exe" download>Download installer</a>
           <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Not now</button>
         </div>
       </div>
@@ -47,10 +46,10 @@ export function TrialSection() {
               <button type="button" aria-pressed={os === 'unix'} onClick={() => setOs('unix')}>Mac or Linux</button>
             </div>
             <ol>
-              <li>{os === 'win' ? 'Download the trial ZIP, unzip it and run install.bat (registers device trial).' : 'Download, unzip and run in a terminal: sh install.sh'}</li>
-              <li>Setup installs the database and app, then adds the Barid-IN icon to your desktop.</li>
+              <li>{os === 'win' ? 'Download and run Barid-IN-Setup.exe.' : 'Download, unzip and run in a terminal: sh install.sh'}</li>
+              <li>Setup adds the Barid-IN icon to your desktop. It opens the online tool, so you need an internet connection.</li>
             </ol>
-            <a className="btn btn-primary" href="/downloads/Barid-IN-Trial.zip" download>Download installer</a>
+            <a className="btn btn-primary" href={os === 'win' ? '/downloads/Barid-IN-Setup.exe' : '/downloads/Barid-IN-Trial.zip'} download>Download installer</a>
           </div>
         )}
       </div>

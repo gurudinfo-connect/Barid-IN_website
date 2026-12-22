@@ -245,7 +245,7 @@ export default {
   },
   {
    "q": "What does it cost?",
-   "a": "Our Basic, Mid and Advanced plans have indicative pricing on this page. Final prices will be confirmed before checkout is enabled. Contact us for details."
+   "a": "Pricing has not been published yet. Send us a message and we will get back to you."
   }
  ],
  "tabs": [

@@ -1,0 +1,25 @@
+{
+  "currency": "INR",
+  "gstPercent": 18,
+  "yearlyMonthsCharged": 10,
+  "plans": {
+    "basic": {
+      "name": "Basic",
+      "pricePerAgentMonth": 499,
+      "tagline": "Everything a team needs to run support",
+      "features": ["Tickets, projects and to-do lists", "Knowledge base and service catalogue", "Employee centre, schedule and team chat", "Reports and activity log"]
+    },
+    "mid": {
+      "name": "Mid",
+      "pricePerAgentMonth": 999,
+      "tagline": "Add email at scale",
+      "features": ["Everything in Basic", "Bulk mailing", "Email management dashboard"]
+    },
+    "advanced": {
+      "name": "Advanced",
+      "pricePerAgentMonth": 1499,
+      "tagline": "Add live audio and video",
+      "features": ["Everything in Mid", "Internal audio and video calls"]
+    }
+  }
+}

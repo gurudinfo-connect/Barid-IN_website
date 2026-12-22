@@ -142,7 +142,7 @@ const toHome = (e) => {
   }
 };
 
-const NAV = [['Product', 'product'], ['Features', 'features'], ['Solutions', 'solutions'], ['How It Works', 'how'], ['Product Demo', 'demo'], ['Security', 'security'], ['Pricing', 'pricing'], ['Contact', 'contact']];
+const NAV = [['Product', 'product'], ['Features', 'features'], ['Solutions', 'solutions'], ['How It Works', 'how'], ['Product Demo', 'demo'], ['Security', 'security'], ['Contact', 'contact']];
 
 function useActive(path) {
   const [a, setA] = useState('');
