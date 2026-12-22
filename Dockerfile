@@ -9,7 +9,7 @@ RUN node build.js
 
 FROM node:22-alpine
 WORKDIR /app
-COPY package.json server.js ./
+COPY package.json server.js payments.js pricing.json ./
 COPY --from=build /app/dist ./dist
 COPY media ./media
 ENV NODE_ENV=production PORT=8080 DATA_DIR=/data MEDIA_DIR=/app/media
