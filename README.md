@@ -6,10 +6,13 @@ Built with **React, HTML, CSS and JavaScript only**: a React front end (`src/`) 
     npm install              # react, react-dom, esbuild
     cp .env.example .env     # set COOKIE_SECRET (and ADMIN_TOKEN)
     npm run dev              # builds the React app, then http://localhost:8090
-    npm test                 # builds, then runs 14 integration tests
+    npm test                 # builds, then runs 41 integration tests
 
 A prebuilt `dist/` is included, so `node server.js` also works straight away with no install.
 After changing anything in `src/` or `public/`, run `npm run build`.
+
+## Payments and trials
+Pricing (Basic, Mid, Advanced), the 30-day trial, Razorpay payments and owner reminders are described in **PAYMENTS.md**. Plan prices are in `config/plans.json`.
 
 ## Layout
 - `src/content.js`: all page copy (features, FAQ, security, legal text). Edit text here.

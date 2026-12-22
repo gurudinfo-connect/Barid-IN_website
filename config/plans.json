@@ -1,0 +1,40 @@
+{
+  "_note": "Prices are in INR per 30-day period. priceInr null = 'price to be announced' (no buy button). Replace these with your final prices, then restart the server.",
+  "currency": "INR",
+  "trialDays": 30,
+  "periodDays": 30,
+  "paymentMethods": [
+    { "label": "UPI", "note": "Google Pay, PhonePe, Paytm, BHIM and any UPI app" },
+    { "label": "Credit card", "note": "Visa, Mastercard, RuPay, Amex" },
+    { "label": "Debit card", "note": "Visa, Mastercard, RuPay" },
+    { "label": "Net banking", "note": "All major Indian banks" },
+    { "label": "Apple Pay", "note": "Shown on Safari and iPhone once enabled in Razorpay" },
+    { "label": "Wallets", "note": "Supported wallets via Razorpay" }
+  ],
+  "plans": [
+    {
+      "id": "basic",
+      "name": "Basic",
+      "tagline": "For a small IT or HR team getting started",
+      "priceInr": 999,
+      "features": ["Up to 10 users", "Incidents and employee requests", "SLA tracking", "Standard reports", "Email support"],
+      "highlight": false
+    },
+    {
+      "id": "mid",
+      "name": "Mid",
+      "tagline": "For growing teams that run projects and approvals",
+      "priceInr": 2999,
+      "features": ["Up to 50 users", "Everything in Basic", "Projects and visual task boards", "Leave and approval workflows", "Team chat", "Priority email support"],
+      "highlight": true
+    },
+    {
+      "id": "advanced",
+      "name": "Advanced",
+      "tagline": "For organisations that need full control and reporting",
+      "priceInr": 7999,
+      "features": ["Unlimited users", "Everything in Mid", "Advanced reports and activity log", "Custom roles and service catalogue", "Priority support and onboarding call"],
+      "highlight": false
+    }
+  ]
+}

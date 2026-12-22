@@ -10,7 +10,7 @@
     "build": "node build.js",
     "start": "node server.js",
     "dev": "node build.js && node server.js",
-    "test": "node build.js && node --test tests/site.test.js tests/netlify.test.js",
+    "test": "node build.js && node --test tests/site.test.js tests/netlify.test.js tests/billing.test.js",
     "build:netlify": "node build.js && node scripts/postbuild.js"
   },
   "dependencies": {
