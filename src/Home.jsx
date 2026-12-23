@@ -112,7 +112,7 @@ function Hero() {
           <p className="lead">Bring incidents, employee requests, SLA tracking, projects and team chat together in one <span className="hero-underline">organised ticketing platform</span>.</p>
           <div className="cta-row">
             <Link className="btn btn-primary btn-lg" to="/#product">Explore the product</Link>
-            <button className="btn btn-ghost btn-lg" onClick={openTrial}>Download Windows app</button>
+            <button className="btn btn-ghost btn-lg" onClick={openTrial}>Install free trial</button>
             <button className="btn btn-ghost btn-lg" onClick={openDemo}>Try live demo <Icon n="i-arrow" /></button>
           </div>
           <ul className="ticks">

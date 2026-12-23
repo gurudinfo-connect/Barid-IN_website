@@ -1,9 +1,3 @@
-# WEBSITE INSTALLATION UPGRADE (Dec 2026)
-
-This edition adds `/install` with an actual downloadable Windows cloud-desktop setup and email-verified self-service organisation activation. The backend securely generates unique temporary administrator passwords and **forces a password change before granting a session**.
-
-**Start with `WEBSITE_INSTALL_DEPLOY.md` for the required companion backend/frontend deployment and Render environment variables.** Website source alone does not create accounts.
-
 # Barid-IN public website
 
 Marketing site + gated demo videos + lead capture for the Barid-IN Ticketing Tool.
@@ -14,7 +8,7 @@ Built with **React, HTML, CSS and JavaScript only**: a React front end (`src/`) 
     npm run dev              # builds the React app, then http://localhost:8090
     npm test                 # builds, then runs 14 integration tests
 
-Build locally or on Render using `npm ci && npm run build` before starting `node server.js`.
+A prebuilt `dist/` is included, so `node server.js` also works straight away with no install.
 After changing anything in `src/` or `public/`, run `npm run build`.
 
 ## Layout

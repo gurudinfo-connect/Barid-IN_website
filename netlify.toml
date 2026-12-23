@@ -13,10 +13,6 @@
 
 # client-side routes served by the React shell
 [[redirects]]
-  from = "/install"
-  to = "/index.html"
-  status = 200
-[[redirects]]
   from = "/privacy"
   to = "/index.html"
   status = 200
