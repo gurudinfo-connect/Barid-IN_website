@@ -17,7 +17,6 @@ const APP_URL = env('APP_URL').trim();
 const DEMO_APP_URL = env('DEMO_APP_URL').trim() || 'https://hawmess-frontend.onrender.com';
 const ADMIN_TOKEN = env('ADMIN_TOKEN').trim();
 const CONTACT_EMAIL = env('CONTACT_EMAIL').trim();
-const TRIAL_LENGTH_DAYS = Math.max(1, Number(env('TRIAL_DAYS') || 30));   // free trial for the installed tool
 let COOKIE_SECRET = env('COOKIE_SECRET');
 if (!COOKIE_SECRET && !ON_NETLIFY) COOKIE_SECRET = crypto.randomBytes(32).toString('hex');   // local/test only
 
@@ -193,30 +192,6 @@ async function handleApi(req, url, context) {
       await (await store('contact-messages')).setJSON(id, { id, name, email, organization: clean(b.organization, 120), message, createdAt: new Date().toISOString(), ipHash: hashIp(ip || 'x') });
     } catch (e) { log('contact save failed:', e.message); return json(500, { error: 'We could not send your message. Please try again shortly.' }); }
     return json(200, { ok: true });
-  }
-
-  // Free trial for the installed tool. One trial per installation (keyed hash of the machine id): reinstalling never restarts it.
-  if (p === '/api/trial/start' && req.method === 'POST') {
-    if (!COOKIE_SECRET) { log('COOKIE_SECRET is not set'); return json(500, { error: 'The server is not configured yet (COOKIE_SECRET missing).' }); }
-    if (rateLimited('trial:' + ip, 20, 60 * 60_000)) return json(429, { error: 'Too many requests. Please try again later.' });
-    const b = await readJson(req);
-    const machineId = clean(b.machineId, 100);
-    if (!/^[A-Za-z0-9._-]{6,100}$/.test(machineId)) return json(400, { error: 'Invalid machine id.' });
-    const email = clean(b.email, 254).toLowerCase();
-    const key = crypto.createHmac('sha256', COOKIE_SECRET).update('trial:' + machineId).digest('hex');
-    const trials = await store('trials');
-    let t = null;
-    try { t = await trials.get(key); } catch (e) { log('trial lookup failed:', e.name, e.message); }
-    const existed = Boolean(t);
-    if (!existed) {
-      const now = Date.now();
-      t = { startedAt: new Date(now).toISOString(), endsAt: new Date(now + TRIAL_LENGTH_DAYS * 86_400_000).toISOString(), email: EMAIL_RE.test(email) ? email : null };
-      try { await trials.setJSON(key, t); } catch (e) { log('trial save failed:', e.name, e.message); return json(500, { error: 'We could not start the trial. Please try again shortly.' }); }
-    } else if (!t.email && EMAIL_RE.test(email)) {
-      t.email = email;
-      try { await trials.setJSON(key, t); } catch (e) { log('trial save failed:', e.name, e.message); }
-    }
-    return json(200, { ok: true, startedAt: t.startedAt, endsAt: t.endsAt, days: TRIAL_LENGTH_DAYS, alreadyStarted: existed });
   }
 
   if (p === '/api/admin/leads' && req.method === 'GET') {

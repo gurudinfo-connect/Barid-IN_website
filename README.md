@@ -8,7 +8,7 @@ Built with **React, HTML, CSS and JavaScript only**: a React front end (`src/`) 
     npm run dev              # builds the React app, then http://localhost:8090
     npm test                 # builds, then runs 14 integration tests
 
-A prebuilt `dist/` is included, so `node server.js` also works straight away with no install.
+Run `npm ci && npm run build` first. The generated `dist/` is intentionally excluded from the source archive and is rebuilt on deployment.
 After changing anything in `src/` or `public/`, run `npm run build`.
 
 ## Layout
@@ -37,3 +37,10 @@ After changing anything in `src/` or `public/`, run `npm run build`.
 ## Animations and navigation
 - Floating glass navigation pill (`Header` in `src/shared.jsx`, styles at the top of `src/styles.css`): ticket-shaped sliding tab, scroll-progress line, turns dark over dark sections.
 - Scroll reveals, counters and parallax are in `src/anim.js`. Everything respects `prefers-reduced-motion`.
+
+
+## Downloadable Windows cloud installer (v26.12.23.1)
+
+Open `/install` on the website. Its download button serves `public/downloads/Barid-IN-Setup.exe`, a real Windows x64 GUI setup compiled from `installer/main_windows.go` with Go 1.22+. It creates a Desktop/Start menu shortcut in Edge or Chrome app mode, adds Windows uninstall entry, opens a first-login note in Notepad, then launches the **same online tool** at `https://barid-in-frontend.onrender.com/login`. The backend is remote; there is no local database. New customer accounts must be provisioned securely on the hosted tool backend, not embedded in a publicly downloadable installer. See `CLOUD_INSTALLER_DEPLOYMENT.md`.
+
+The generated `.exe` is **unsigned** and has been cross-compiled but not tested by running it on Windows. Code-sign it and do Windows acceptance tests before wide public distribution.

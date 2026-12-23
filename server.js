@@ -33,17 +33,16 @@ const PROD = process.env.NODE_ENV === 'production';
 const PORT = Number(process.env.PORT || 8080);
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'dist');                          // built React app (npm run build)
-const ROUTES = new Set(['/', '/privacy', '/terms']);                // client-side routes served by index.html
+const ROUTES = new Set(['/', '/privacy', '/terms', '/install']);                // client-side routes served by index.html
 const MEDIA_DIR = path.resolve(process.env.MEDIA_DIR || path.join(ROOT, 'media'));
 let DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(ROOT, 'data'));
 const SESSION_HOURS = Number(process.env.DEMO_SESSION_HOURS || 4);
-const APP_URL = (process.env.APP_URL || '').trim();                       // where 'Sign In' goes (the real Barid-IN app)
-const DEMO_APP_URL = (process.env.DEMO_APP_URL || '').trim() || 'https://hawmess-frontend.onrender.com';           // the real Barid-IN app in demo mode (optional)
+const APP_URL = (process.env.APP_URL || 'https://barid-in-frontend.onrender.com/login').trim();                       // where 'Sign In' goes (the real Barid-IN app)
+const DEMO_APP_URL = (process.env.DEMO_APP_URL || '').trim();           // the real Barid-IN app in demo mode (optional)
 const ADMIN_TOKEN = (process.env.ADMIN_TOKEN || '').trim();
 const TRUST_PROXY = process.env.TRUST_PROXY === 'true';
 const SITE_URL = (process.env.SITE_URL || '').replace(/\/$/, '');
 const CONTACT_EMAIL = (process.env.CONTACT_EMAIL || '').trim();
-const TRIAL_LENGTH_DAYS = Math.max(1, Number(process.env.TRIAL_DAYS || 30));   // free trial for the installed Barid-IN tool
 let COOKIE_SECRET = process.env.COOKIE_SECRET || '';
 if (!COOKIE_SECRET) {
   if (PROD) { console.error('FATAL: COOKIE_SECRET must be set in production.'); process.exit(1); }
@@ -81,13 +80,6 @@ const MEDIA = {
 // ---------- tiny JSON store (atomic writes) ----------
 const LEADS_FILE = path.join(DATA_DIR, 'leads.json');
 const CONTACT_FILE = path.join(DATA_DIR, 'contact-messages.jsonl');
-const TRIALS_FILE = path.join(DATA_DIR, 'trials.json');
-function readTrials() { try { return JSON.parse(fs.readFileSync(TRIALS_FILE, 'utf8')); } catch { return {}; } }
-function writeTrials(obj) {
-  const tmp = TRIALS_FILE + '.' + process.pid + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), { mode: 0o600 });
-  fs.renameSync(tmp, TRIALS_FILE);
-}
 function readLeads() { try { return JSON.parse(fs.readFileSync(LEADS_FILE, 'utf8')); } catch { return {}; } }
 function writeLeads(obj) {
   const tmp = LEADS_FILE + '.' + process.pid + '.tmp';
@@ -99,7 +91,7 @@ function writeLeads(obj) {
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
-  '.webp': 'image/webp', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8',
+  '.exe': 'application/vnd.microsoft.portable-executable', '.webp': 'image/webp', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8',
   '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.vtt': 'text/vtt; charset=utf-8', '.webmanifest': 'application/manifest+json',
 };
 const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.json', '.svg', '.txt', '.xml', '.webmanifest']);
@@ -264,27 +256,6 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { ok: true });
   }
 
-  // Free trial for the installed tool. One trial per installation: the key is a keyed hash of the machine id,
-  // so reinstalling the tool never restarts the 30 days.
-  if (p === '/api/trial/start' && req.method === 'POST') {
-    if (rateLimited('trial:' + ip, 20, 60 * 60_000)) return sendJson(res, 429, { error: 'Too many requests. Please try again later.' });
-    const b = await readJson(req);
-    const machineId = clean(b.machineId, 100);
-    if (!/^[A-Za-z0-9._-]{6,100}$/.test(machineId)) return sendJson(res, 400, { error: 'Invalid machine id.' });
-    const email = clean(b.email, 254).toLowerCase();
-    const key = crypto.createHmac('sha256', COOKIE_SECRET).update('trial:' + machineId).digest('hex');
-    const trials = readTrials();
-    const existed = Boolean(trials[key]);
-    let changed = false;
-    if (!existed) {
-      const now = Date.now();
-      trials[key] = { startedAt: new Date(now).toISOString(), endsAt: new Date(now + TRIAL_LENGTH_DAYS * 86_400_000).toISOString(), email: EMAIL_RE.test(email) ? email : null };
-      changed = true;
-    } else if (!trials[key].email && EMAIL_RE.test(email)) { trials[key].email = email; changed = true; }
-    if (changed) { try { writeTrials(trials); } catch (e) { log('trial save failed:', e.code || e.message, 'dir=' + DATA_DIR); return sendJson(res, 500, { error: 'We could not start the trial. Please try again shortly.' }); } }
-    return sendJson(res, 200, { ok: true, startedAt: trials[key].startedAt, endsAt: trials[key].endsAt, days: TRIAL_LENGTH_DAYS, alreadyStarted: existed });
-  }
-
   if (p === '/api/admin/leads' && req.method === 'GET') {
     if (!ADMIN_TOKEN) return sendJson(res, 404, { error: 'Not found' });
     if (rateLimited('admin:' + ip, 20, 10 * 60_000)) return sendJson(res, 429, { error: 'Too many attempts.' });
@@ -357,7 +328,8 @@ function serveStatic(req, res, url) {
   if (ext === '.html' && SITE_URL) body = Buffer.from(body.toString('utf8').replaceAll('__SITE_URL__', SITE_URL));
   else if (ext === '.html') body = Buffer.from(body.toString('utf8').replaceAll('__SITE_URL__', ''));
   if ((ext === '.xml' || ext === '.txt') && SITE_URL) body = Buffer.from(body.toString('utf8').replaceAll('__SITE_URL__', SITE_URL));
-  const headers = { 'Content-Type': type, 'Cache-Control': cache, ETag: etag, Vary: 'Accept-Encoding' };
+  const headers = { 'Content-Type': type, 'Cache-Control': rel.startsWith('/downloads/') ? 'no-store' : cache, ETag: etag, Vary: 'Accept-Encoding' };
+  if (rel.endsWith('.exe')) headers['Content-Disposition'] = 'attachment; filename="Barid-IN-Setup.exe"';
   if (COMPRESSIBLE.has(ext) && /\bgzip\b/.test(String(req.headers['accept-encoding'] || '')) && body.length > 1024) {
     body = zlib.gzipSync(body); headers['Content-Encoding'] = 'gzip';
   }

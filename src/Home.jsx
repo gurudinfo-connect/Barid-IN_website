@@ -117,7 +117,7 @@ function Hero() {
           </div>
           <ul className="ticks">
             <li><Icon n="i-check" />Nothing to install or buy to look around</li>
-            <li><Icon n="i-check" />Open the real application after a 20-second registration</li>
+            <li><Icon n="i-check" />Watch demos after registration; sign in to a company account for live data</li>
           </ul>
         </div>
         <Ticket />

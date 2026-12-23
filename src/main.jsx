@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './styles.css';
 import { Site, Header, Footer, DemoDialog, useLocation, navigate } from './shared.jsx';
 import { Home } from './Home.jsx';
-import { TrialDialog } from './Trial.jsx';
+import { TrialDialog, InstallPage } from './Trial.jsx';
 import { DemoPage, Legal, NotFound } from './Pages.jsx';
 import { startAnimations } from './anim.js';
 
@@ -12,6 +12,7 @@ const TITLES = {
   '/privacy': 'Privacy policy | Barid-IN',
   '/terms': 'Terms of service | Barid-IN',
   '/demo': 'Barid-IN Demo videos',
+  '/install': 'Download Barid-IN for Windows | Official installer',
 };
 const getJson = (u) => fetch(u, { credentials: 'same-origin' }).then((r) => r.json()).catch(() => null);
 
@@ -45,6 +46,7 @@ export function App() {
   }, [loc]);
 
   const page = path === '/' ? <Home />
+    : path === '/install' ? <InstallPage />
     : path === '/demo' ? <DemoPage />
     : path === '/privacy' || path === '/terms' ? <Legal page={path.slice(1)} />
     : <NotFound />;

@@ -228,6 +228,7 @@ export function Header({ path }) {
               ))}
             </div>
             <div className="nav-cta">
+              <Link className="signin" to="/install">Install</Link>
               {config.appUrl
                 ? <a className="signin" href={config.appUrl} target="_blank" rel="noopener">Sign In</a>
                 : <Link className="signin" to="/#contact">Sign In</Link>}
@@ -250,7 +251,7 @@ export function Footer() {
           <Link to="/" className="foot-logo" aria-label="Barid-IN home" onClick={toHome}><img src="/img/barid-logo-nav.png" alt="Barid-IN" width="181" height="64" /></Link>
           <p>All your tickets, in one place. A role-based helpdesk for IT support, HR requests and internal service teams.</p>
         </div>
-        <nav aria-label="Footer product"><h4>Product</h4><Link to="/#features">Features</Link><Link to="/#solutions">Solutions</Link><Link to="/#how">How It Works</Link><Link to="/#security">Security</Link></nav>
+        <nav aria-label="Footer product"><h4>Product</h4><Link to="/install">Windows installer &amp; plans</Link><Link to="/#features">Features</Link><Link to="/#solutions">Solutions</Link><Link to="/#how">How It Works</Link><Link to="/#security">Security</Link></nav>
         <nav aria-label="Footer demo"><h4>Demo</h4><button className="linkish" onClick={openDemo}>Try Live Demo</button><Link to="/#demo">Product videos</Link><Link to="/#screens">Screenshots</Link></nav>
         <nav aria-label="Footer legal"><h4>Company</h4><Link to="/#contact">Contact</Link><Link to="/privacy">Privacy policy</Link><Link to="/terms">Terms of service</Link></nav>
       </div>
