@@ -21,7 +21,7 @@ export function TrialDialog() {
         <h2>Install the Barid-IN free trial?</h2>
         <p>Install Barid-IN on your computer. Download the setup for your system and run it.</p>
         <div className="trial-actions">
-          <a className="btn btn-primary" href="/downloads/Barid-IN-Setup.exe" download>Download for Windows</a>
+          <a className="btn btn-primary" href="/downloads/Barid-IN-Basic-Setup.exe" download>Download for Windows</a>
           <a className="btn btn-ghost" href="/downloads/Barid-IN-Trial.zip" download>Download for Mac or Linux</a>
           <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Not now</button>
         </div>
@@ -47,11 +47,11 @@ export function TrialSection() {
               <button type="button" aria-pressed={os === 'unix'} onClick={() => setOs('unix')}>Mac or Linux</button>
             </div>
             <ol>
-              <li>{os === 'win' ? 'Download Barid-IN-Setup.exe and double-click it to install.' : 'Download and unzip Barid-IN-Trial.zip, then run in a terminal: sh install.sh'}</li>
+              <li>{os === 'win' ? 'Download Barid-IN-Basic-Setup.exe and double-click it. Docker Desktop must be installed and running.' : 'Download and unzip Barid-IN-Trial.zip, then run in a terminal: sh install.sh'}</li>
               <li>Setup installs Barid-IN and adds the Barid-IN icon to your desktop.</li>
             </ol>
             {os === 'win'
-              ? <a className="btn btn-primary" href="/downloads/Barid-IN-Setup.exe" download>Download Windows installer</a>
+              ? <a className="btn btn-primary" href="/downloads/Barid-IN-Basic-Setup.exe" download>Download Windows installer</a>
               : <a className="btn btn-primary" href="/downloads/Barid-IN-Trial.zip" download>Download Mac or Linux installer</a>}
           </div>
         )}
