@@ -143,3 +143,21 @@ test('registration is rate limited per IP', async () => {
   assert.equal(last.status, 429);
 });
 test('health endpoint', async () => { assert.deepEqual((await (await fetch(base + '/api/health')).json()).ok, true); });
+
+test('free trial starts once per installation and never restarts on reinstall', async () => {
+  const post = (body) => fetch(base + '/api/trial/start', { method: 'POST', headers: { ...J, 'X-Forwarded-For': '10.9.9.' + (++ipn) }, body: JSON.stringify(body) });
+  const first = await post({ machineId: 'machine-abc-12345', email: 'owner@example.com' });
+  assert.equal(first.status, 200);
+  const a = await first.json();
+  assert.equal(a.ok, true); assert.equal(a.days, 30); assert.equal(a.alreadyStarted, false);
+  const days = (new Date(a.endsAt) - new Date(a.startedAt)) / 86_400_000;
+  assert.ok(Math.abs(days - 30) < 0.01, 'trial should be 30 days');
+  const again = await (await post({ machineId: 'machine-abc-12345' })).json();
+  assert.equal(again.alreadyStarted, true);
+  assert.equal(again.startedAt, a.startedAt, 'reinstall must not restart the trial');
+  assert.equal((await post({ machineId: 'bad id!!' })).status, 400);
+  assert.equal((await post({})).status, 400);
+  const stored = JSON.parse(fs.readFileSync(path.join(tmp, 'trials.json'), 'utf8'));
+  assert.ok(!('machine-abc-12345' in stored), 'raw machine id must not be stored');
+  assert.equal(Object.values(stored)[0].email, 'owner@example.com');
+});

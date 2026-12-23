@@ -43,6 +43,7 @@ const ADMIN_TOKEN = (process.env.ADMIN_TOKEN || '').trim();
 const TRUST_PROXY = process.env.TRUST_PROXY === 'true';
 const SITE_URL = (process.env.SITE_URL || '').replace(/\/$/, '');
 const CONTACT_EMAIL = (process.env.CONTACT_EMAIL || '').trim();
+const TRIAL_LENGTH_DAYS = Math.max(1, Number(process.env.TRIAL_DAYS || 30));   // free trial for the installed Barid-IN tool
 let COOKIE_SECRET = process.env.COOKIE_SECRET || '';
 if (!COOKIE_SECRET) {
   if (PROD) { console.error('FATAL: COOKIE_SECRET must be set in production.'); process.exit(1); }
@@ -62,11 +63,6 @@ if (!ensureWritable(DATA_DIR)) {
   DATA_DIR = fallback;
 }
 
-// Trials, Razorpay payments, licence keys and owner reminders (see billing.js and PAYMENTS.md)
-const billing = require('./billing.js').create({
-  dataDir: DATA_DIR, plansFile: path.join(ROOT, 'config', 'plans.json'), secret: COOKIE_SECRET, env: process.env, log,
-});
-
 // Only these files can ever be served from MEDIA_DIR.
 const MEDIA = {
   'overview.mp4': 'Product overview',
@@ -85,6 +81,13 @@ const MEDIA = {
 // ---------- tiny JSON store (atomic writes) ----------
 const LEADS_FILE = path.join(DATA_DIR, 'leads.json');
 const CONTACT_FILE = path.join(DATA_DIR, 'contact-messages.jsonl');
+const TRIALS_FILE = path.join(DATA_DIR, 'trials.json');
+function readTrials() { try { return JSON.parse(fs.readFileSync(TRIALS_FILE, 'utf8')); } catch { return {}; } }
+function writeTrials(obj) {
+  const tmp = TRIALS_FILE + '.' + process.pid + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), { mode: 0o600 });
+  fs.renameSync(tmp, TRIALS_FILE);
+}
 function readLeads() { try { return JSON.parse(fs.readFileSync(LEADS_FILE, 'utf8')); } catch { return {}; } }
 function writeLeads(obj) {
   const tmp = LEADS_FILE + '.' + process.pid + '.tmp';
@@ -158,7 +161,7 @@ const SECURITY_HEADERS = {
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   'Cross-Origin-Opener-Policy': 'same-origin',
-  'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; media-src 'self'; style-src 'self'; script-src 'self' https://checkout.razorpay.com; connect-src 'self'; font-src 'self'; frame-src https://api.razorpay.com https://checkout.razorpay.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; media-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
 };
 function send(res, status, body, headers = {}) {
   res.writeHead(status, { ...SECURITY_HEADERS, ...headers });
@@ -244,52 +247,6 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { ok: true });
   }
 
-  if (p === '/api/plans' && req.method === 'GET') return sendJson(res, 200, billing.publicPlans());
-
-  // Installer / app: start the 30-day trial for this computer (idempotent, server-side clock)
-  if (p === '/api/trial/start' && req.method === 'POST') {
-    if (!sameOrigin(req)) return sendJson(res, 403, { error: 'Cross-origin request blocked.' });
-    if (rateLimited('trial:' + ip, 20, 10 * 60_000)) return sendJson(res, 429, { error: 'Too many requests.' });
-    const b = await readJson(req);
-    return sendJson(res, 200, { ok: true, ...billing.trialStart({ machineId: b.machineId, email: b.email }) });
-  }
-
-  // Barid-IN app on launch: is this computer in trial, licensed, or expired?
-  if (p === '/api/access/status' && req.method === 'POST') {
-    if (rateLimited('access:' + ip, 60, 10 * 60_000)) return sendJson(res, 429, { error: 'Too many requests.' });
-    const b = await readJson(req);
-    return sendJson(res, 200, { ok: true, ...billing.accessStatus({ machineId: String(b.machineId || ''), key: String(b.licenseKey || '') }) });
-  }
-
-  if (p === '/api/pay/order' && req.method === 'POST') {
-    if (!sameOrigin(req)) return sendJson(res, 403, { error: 'Cross-origin request blocked.' });
-    if (rateLimited('pay:' + ip, 10, 10 * 60_000)) return sendJson(res, 429, { error: 'Too many attempts. Please wait a few minutes and try again.' });
-    const b = await readJson(req);
-    return sendJson(res, 200, { ok: true, ...(await billing.createOrder(b)) });
-  }
-
-  if (p === '/api/pay/verify' && req.method === 'POST') {
-    if (!sameOrigin(req)) return sendJson(res, 403, { error: 'Cross-origin request blocked.' });
-    if (rateLimited('verify:' + ip, 30, 10 * 60_000)) return sendJson(res, 429, { error: 'Too many attempts.' });
-    const b = await readJson(req);
-    return sendJson(res, 200, { ok: true, ...(await billing.verifyPayment({ orderId: b.razorpay_order_id, paymentId: b.razorpay_payment_id, signature: b.razorpay_signature })) });
-  }
-
-  // Razorpay server-to-server webhook: signature checked on the raw body, no browser origin
-  if (p === '/api/pay/webhook' && req.method === 'POST') {
-    const raw = await readBody(req, 64 * 1024);
-    return sendJson(res, 200, { ok: true, ...(await billing.handleWebhook(raw, req.headers['x-razorpay-signature'])) });
-  }
-
-  if (p === '/api/admin/billing' && req.method === 'GET') {
-    if (!ADMIN_TOKEN) return sendJson(res, 404, { error: 'Not found' });
-    if (rateLimited('admin:' + ip, 20, 10 * 60_000)) return sendJson(res, 429, { error: 'Too many attempts.' });
-    const given = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-    const a = crypto.createHash('sha256').update(given).digest(), b = crypto.createHash('sha256').update(ADMIN_TOKEN).digest();
-    if (!crypto.timingSafeEqual(a, b)) return sendJson(res, 401, { error: 'Unauthorized' });
-    return sendJson(res, 200, billing.adminSummary());
-  }
-
   if (p === '/api/contact' && req.method === 'POST') {
     if (!sameOrigin(req)) return sendJson(res, 403, { error: 'Cross-origin request blocked.' });
     if (rateLimited('contact:' + ip, 5, 10 * 60_000)) return sendJson(res, 429, { error: 'Too many messages. Please wait a few minutes and try again.' });
@@ -305,6 +262,27 @@ async function handleApi(req, res, url) {
       fs.appendFileSync(CONTACT_FILE, JSON.stringify({ id: crypto.randomUUID(), name, email, organization: clean(b.organization, 120), message, createdAt: new Date().toISOString(), ipHash: hashIp(ip) }) + '\n', { mode: 0o600 });
     } catch (e) { log('contact save failed:', e.code || e.message); return sendJson(res, 500, { error: 'We could not send your message. Please try again shortly.' }); }
     return sendJson(res, 200, { ok: true });
+  }
+
+  // Free trial for the installed tool. One trial per installation: the key is a keyed hash of the machine id,
+  // so reinstalling the tool never restarts the 30 days.
+  if (p === '/api/trial/start' && req.method === 'POST') {
+    if (rateLimited('trial:' + ip, 20, 60 * 60_000)) return sendJson(res, 429, { error: 'Too many requests. Please try again later.' });
+    const b = await readJson(req);
+    const machineId = clean(b.machineId, 100);
+    if (!/^[A-Za-z0-9._-]{6,100}$/.test(machineId)) return sendJson(res, 400, { error: 'Invalid machine id.' });
+    const email = clean(b.email, 254).toLowerCase();
+    const key = crypto.createHmac('sha256', COOKIE_SECRET).update('trial:' + machineId).digest('hex');
+    const trials = readTrials();
+    const existed = Boolean(trials[key]);
+    let changed = false;
+    if (!existed) {
+      const now = Date.now();
+      trials[key] = { startedAt: new Date(now).toISOString(), endsAt: new Date(now + TRIAL_LENGTH_DAYS * 86_400_000).toISOString(), email: EMAIL_RE.test(email) ? email : null };
+      changed = true;
+    } else if (!trials[key].email && EMAIL_RE.test(email)) { trials[key].email = email; changed = true; }
+    if (changed) { try { writeTrials(trials); } catch (e) { log('trial save failed:', e.code || e.message, 'dir=' + DATA_DIR); return sendJson(res, 500, { error: 'We could not start the trial. Please try again shortly.' }); } }
+    return sendJson(res, 200, { ok: true, startedAt: trials[key].startedAt, endsAt: trials[key].endsAt, days: TRIAL_LENGTH_DAYS, alreadyStarted: existed });
   }
 
   if (p === '/api/admin/leads' && req.method === 'GET') {
@@ -407,8 +385,7 @@ const server = http.createServer(async (req, res) => {
     }
     return serveStatic(req, res, url);
   } catch (err) {
-    // errors we raise on purpose (expose: true, e.g. "payments not switched on") keep their status and message
-    const status = err.status && (err.status < 500 || err.expose) ? err.status : 500;
+    const status = err.status && err.status < 500 ? err.status : 500;
     if (status === 500) log('error:', err.message);
     if (!res.headersSent) sendJson(res, status, { error: status === 500 ? 'Something went wrong. Please try again.' : err.message });
     else res.end();
@@ -417,6 +394,5 @@ const server = http.createServer(async (req, res) => {
 
 if (require.main === module) {
   server.listen(PORT, () => log(`Barid-IN website on http://localhost:${PORT} (media: ${MEDIA_DIR})`));
-  if (process.env.DISABLE_REMINDERS !== 'true') billing.startScheduler(60);
 }
 module.exports = { server, sign, verify };
