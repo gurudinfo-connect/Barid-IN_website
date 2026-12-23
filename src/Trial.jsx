@@ -19,10 +19,9 @@ export function TrialDialog() {
     <Modal open={open} onClose={() => setOpen(false)} label="Install the Barid-IN free trial" className="dlg">
       <div className="trial">
         <h2>Install the Barid-IN free trial?</h2>
-        <p>Install Barid-IN on your computer. Download the setup for your system and run it.</p>
+        <p>Install Barid-IN on your Windows computer. Download the setup file and run it. First-login details open in Notepad when setup finishes.</p>
         <div className="trial-actions">
-          <a className="btn btn-primary" href="/downloads/Barid-IN-Basic-Setup.exe" download>Download for Windows</a>
-          <a className="btn btn-ghost" href="/downloads/Barid-IN-Trial.zip" download>Download for Mac or Linux</a>
+          <a className="btn btn-primary" href="/downloads/Barid-IN-Setup.exe" download>Download installer</a>
           <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Not now</button>
         </div>
       </div>
@@ -47,12 +46,10 @@ export function TrialSection() {
               <button type="button" aria-pressed={os === 'unix'} onClick={() => setOs('unix')}>Mac or Linux</button>
             </div>
             <ol>
-              <li>{os === 'win' ? 'Download Barid-IN-Basic-Setup.exe and double-click it. Docker Desktop must be installed and running.' : 'Download and unzip Barid-IN-Trial.zip, then run in a terminal: sh install.sh'}</li>
-              <li>Setup installs Barid-IN and adds the Barid-IN icon to your desktop.</li>
+              <li>{os === 'win' ? 'Download and run Barid-IN-Setup.exe.' : 'Download, unzip and run in a terminal: sh install.sh'}</li>
+              <li>{os === 'win' ? 'Setup adds the Barid-IN desktop icon and shows how to sign in. Internet is needed.' : 'This adds a Barid-IN shortcut to your desktop. Internet is needed.'}</li>
             </ol>
-            {os === 'win'
-              ? <a className="btn btn-primary" href="/downloads/Barid-IN-Basic-Setup.exe" download>Download Windows installer</a>
-              : <a className="btn btn-primary" href="/downloads/Barid-IN-Trial.zip" download>Download Mac or Linux installer</a>}
+            <a className="btn btn-primary" href={os === 'win' ? '/downloads/Barid-IN-Setup.exe' : '/downloads/Barid-IN-Trial.zip'} download>Download installer</a>
           </div>
         )}
       </div>
