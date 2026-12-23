@@ -51,12 +51,3 @@ blocked admin/config/user-management routes, per-IP rate limits, scheduled datab
 5. Smoke test: `/api/health` returns ok; `/media/overview.mp4` returns 401 when not registered; register, then the videos play.
 
 Notes: rate limiting is per warm function instance (best effort). Local Netlify emulation: `npx netlify dev`.
-
-
-## 7. Cloud Desktop installer / website integration (December 2026)
-
-1. Deploy the updated frontend/backend source from the separate Barid-IN tool archive first. The existing online URL must be `https://barid-in-frontend.onrender.com/login` and must use the existing live Postgres database. Do **not** clone/delete/seed a production database for customer installs.
-2. Deploy this website to Render using **Build:** `npm ci && npm run build`; **Start:** `npm start`; **Root Directory:** repository root (the website ZIP is its own root, not `backend/`). Set `APP_URL=https://barid-in-frontend.onrender.com/login`, `SITE_URL=https://barid-in-website.onrender.com`, `TRUST_PROXY=true`, and all required secrets on Render (not inside `.env` or Git).
-3. If `DEMO_APP_URL` is set to an existing real admin workspace, clear it until an isolated read-only demo workspace is ready; a public demo must never log visitors into customers' real records.
-4. Test `/install`, `/downloads/Barid-IN-Setup.exe`, `/downloads/release.json`, `/api/health` and `Sign In`. Confirm download SHA-256 matches `public/downloads/release.json`.
-5. Run the unsigned setup on a test Windows 10/11 x64 PC. Verify Desktop/Start menu shortcut, cloud login, current feature locks, payment screen, Notepad instructions and uninstall. Code-sign before broad release.

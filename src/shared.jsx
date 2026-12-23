@@ -228,11 +228,10 @@ export function Header({ path }) {
               ))}
             </div>
             <div className="nav-cta">
-              <Link className="signin" to="/install">Install</Link>
               {config.appUrl
                 ? <a className="signin" href={config.appUrl} target="_blank" rel="noopener">Sign In</a>
                 : <Link className="signin" to="/#contact">Sign In</Link>}
-              <button className="btn-ticket" onClick={openDemo}><span className="live-dot" aria-hidden="true" /><span>Try Live Demo</span><Icon n="i-arrow" /></button>
+              <Link className="signin" to="/install">Download</Link><button className="btn-ticket" onClick={openDemo}><span className="live-dot" aria-hidden="true" /><span>Try Live Demo</span><Icon n="i-arrow" /></button>
             </div>
           </nav>
         </div>
@@ -251,8 +250,8 @@ export function Footer() {
           <Link to="/" className="foot-logo" aria-label="Barid-IN home" onClick={toHome}><img src="/img/barid-logo-nav.png" alt="Barid-IN" width="181" height="64" /></Link>
           <p>All your tickets, in one place. A role-based helpdesk for IT support, HR requests and internal service teams.</p>
         </div>
-        <nav aria-label="Footer product"><h4>Product</h4><Link to="/install">Windows installer &amp; plans</Link><Link to="/#features">Features</Link><Link to="/#solutions">Solutions</Link><Link to="/#how">How It Works</Link><Link to="/#security">Security</Link></nav>
-        <nav aria-label="Footer demo"><h4>Demo</h4><button className="linkish" onClick={openDemo}>Try Live Demo</button><Link to="/#demo">Product videos</Link><Link to="/#screens">Screenshots</Link></nav>
+        <nav aria-label="Footer product"><h4>Product</h4><Link to="/#features">Features</Link><Link to="/#solutions">Solutions</Link><Link to="/#how">How It Works</Link><Link to="/#security">Security</Link></nav>
+        <nav aria-label="Footer demo"><h4>Get started</h4><Link to="/install">Download for Windows</Link><button className="linkish" onClick={openDemo}>Try Live Demo</button><Link to="/#demo">Product videos</Link><Link to="/#screens">Screenshots</Link></nav>
         <nav aria-label="Footer legal"><h4>Company</h4><Link to="/#contact">Contact</Link><Link to="/privacy">Privacy policy</Link><Link to="/terms">Terms of service</Link></nav>
       </div>
       <div className="wrap foot-bottom"><p>© {new Date().getFullYear()} Barid-IN. All rights reserved.</p></div>

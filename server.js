@@ -37,8 +37,11 @@ const ROUTES = new Set(['/', '/privacy', '/terms', '/install']);                
 const MEDIA_DIR = path.resolve(process.env.MEDIA_DIR || path.join(ROOT, 'media'));
 let DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(ROOT, 'data'));
 const SESSION_HOURS = Number(process.env.DEMO_SESSION_HOURS || 4);
-const APP_URL = (process.env.APP_URL || 'https://barid-in-frontend.onrender.com/login').trim();                       // where 'Sign In' goes (the real Barid-IN app)
-const DEMO_APP_URL = (process.env.DEMO_APP_URL || '').trim();           // the real Barid-IN app in demo mode (optional)
+const APP_URL = (process.env.APP_URL || 'https://barid-in-frontend.onrender.com/login').trim();
+const INSTALL_API_URL = (process.env.INSTALL_API_URL || '').trim().replace(/\/$/, '');
+const INSTALL_BRIDGE_TOKEN = (process.env.INSTALL_BRIDGE_TOKEN || '').trim();
+const INSTALL_ENABLED = Boolean(INSTALL_API_URL && INSTALL_BRIDGE_TOKEN.length >= 32);                       // where 'Sign In' goes (the real Barid-IN app)
+const DEMO_APP_URL = (process.env.DEMO_APP_URL || '').trim() || 'https://hawmess-frontend.onrender.com';           // the real Barid-IN app in demo mode (optional)
 const ADMIN_TOKEN = (process.env.ADMIN_TOKEN || '').trim();
 const TRUST_PROXY = process.env.TRUST_PROXY === 'true';
 const SITE_URL = (process.env.SITE_URL || '').replace(/\/$/, '');
@@ -91,8 +94,8 @@ function writeLeads(obj) {
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
-  '.exe': 'application/vnd.microsoft.portable-executable', '.webp': 'image/webp', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8',
-  '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.vtt': 'text/vtt; charset=utf-8', '.webmanifest': 'application/manifest+json',
+  '.webp': 'image/webp', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8',
+  '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.vtt': 'text/vtt; charset=utf-8', '.webmanifest': 'application/manifest+json', '.exe': 'application/octet-stream', '.zip': 'application/zip',
 };
 const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.json', '.svg', '.txt', '.xml', '.webmanifest']);
 
@@ -204,7 +207,47 @@ async function handleApi(req, res, url) {
   if (p === '/api/health' && req.method === 'GET') return sendJson(res, 200, { ok: true, time: new Date().toISOString() });
 
   if (p === '/api/config' && req.method === 'GET') {
-    return sendJson(res, 200, { liveDemoConfigured: Boolean(DEMO_APP_URL), appUrl: APP_URL || null, contactEmail: CONTACT_EMAIL || null, sessionHours: SESSION_HOURS });
+    return sendJson(res, 200, { liveDemoConfigured: Boolean(DEMO_APP_URL), appUrl: APP_URL || null, contactEmail: CONTACT_EMAIL || null, sessionHours: SESSION_HOURS, installRegistrationEnabled: INSTALL_ENABLED });
+  }
+
+  // Account creation happens only in the Barid-IN backend, never in the website's JSON leads store.
+  // The bridge token is server-only and is never returned to the browser or placed into an installer.
+  if ((p === '/api/install/request-code' || p === '/api/install/activate') && req.method === 'POST') {
+    if (!sameOrigin(req)) return sendJson(res, 403, { error: 'Cross-origin request blocked.' });
+    if (!INSTALL_ENABLED) return sendJson(res, 503, { error: 'Registration is not enabled yet. Please contact support.' });
+    if (PROD && !INSTALL_API_URL.startsWith('https://')) return sendJson(res, 503, { error: 'Secure registration endpoint is not configured.' });
+    const activating = p.endsWith('activate');
+    if (rateLimited(`install:${activating ? 'activate' : 'request'}:${ip}`, activating ? 18 : 6, 60 * 60_000)) {
+      return sendJson(res, 429, { error: 'Too many attempts from this connection. Try again later.' });
+    }
+    const b = await readJson(req);
+    const { name, email, organization, code } = b;
+    const ownerName = clean(name, 100), companyName = clean(organization, 120);
+    const validEmail = clean(email, 254).toLowerCase();
+    if (ownerName.length < 2 || companyName.length < 2 || !EMAIL_RE.test(validEmail) || (activating && !/^\d{6}$/.test(String(code)))) {
+      return sendJson(res, 400, { error: 'Please enter your name, organisation, email and valid verification code.' });
+    }
+    if (!activating && b.consent !== true) return sendJson(res, 400, { error: 'Please confirm your consent to account creation.' });
+    try {
+      const endpoint = INSTALL_API_URL + (activating ? '/install/activate' : '/install/request-code');
+      const abort = new AbortController();
+      const timer = setTimeout(() => abort.abort(), 25000);
+      let response;
+      try {
+        response = await fetch(endpoint, {
+          method: 'POST', signal: abort.signal,
+          headers: { 'Content-Type': 'application/json', 'x-install-bridge-token': INSTALL_BRIDGE_TOKEN },
+          body: JSON.stringify({ ownerName, companyName, email: validEmail, ...(activating ? { code: String(code) } : {}) }),
+        });
+      } finally { clearTimeout(timer); }
+      const payload = await response.json().catch(() => null);
+      // Reject unexpected HTML / invalid JSON instead of leaking an upstream body.
+      if (!payload || typeof payload !== 'object') return sendJson(res, 502, { error: 'Account service gave an invalid response.' });
+      return sendJson(res, response.status, response.ok ? payload : { error: String(payload.error || 'Account registration failed.').slice(0, 260) });
+    } catch (err) {
+      log('[install] backend unavailable:', err.name || 'error');
+      return sendJson(res, 502, { error: 'Account service is temporarily unavailable. Please try again.' });
+    }
   }
 
   if (p === '/api/demo/session' && req.method === 'GET') {
@@ -328,8 +371,8 @@ function serveStatic(req, res, url) {
   if (ext === '.html' && SITE_URL) body = Buffer.from(body.toString('utf8').replaceAll('__SITE_URL__', SITE_URL));
   else if (ext === '.html') body = Buffer.from(body.toString('utf8').replaceAll('__SITE_URL__', ''));
   if ((ext === '.xml' || ext === '.txt') && SITE_URL) body = Buffer.from(body.toString('utf8').replaceAll('__SITE_URL__', SITE_URL));
-  const headers = { 'Content-Type': type, 'Cache-Control': rel.startsWith('/downloads/') ? 'no-store' : cache, ETag: etag, Vary: 'Accept-Encoding' };
-  if (rel.endsWith('.exe')) headers['Content-Disposition'] = 'attachment; filename="Barid-IN-Setup.exe"';
+  const headers = { 'Content-Type': type, 'Cache-Control': cache, ETag: etag, Vary: 'Accept-Encoding' };
+  if (rel.startsWith('/downloads/')) { headers['Content-Disposition'] = 'attachment; filename=\"' + path.basename(rel).replace(/[^\w.-]/g,'') + '\"'; headers['Cache-Control'] = 'no-store'; }
   if (COMPRESSIBLE.has(ext) && /\bgzip\b/.test(String(req.headers['accept-encoding'] || '')) && body.length > 1024) {
     body = zlib.gzipSync(body); headers['Content-Encoding'] = 'gzip';
   }
