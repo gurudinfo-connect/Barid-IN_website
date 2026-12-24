@@ -10,19 +10,23 @@ export const Icon = ({ n }) => (
 /* ---------- tiny History-API router ---------- */
 export function navigate(to, replace) {
   const u = new URL(to, location.origin);
-  history[replace ? 'replaceState' : 'pushState'](null, '', u.pathname + u.search + u.hash);
+  const next = u.pathname + u.search + u.hash;
+  // clicking the same link again must not pile up history entries
+  if (next === location.pathname + location.search + location.hash) replace = true;
+  history[replace ? 'replaceState' : 'pushState'](null, '', next);
   window.dispatchEvent(new Event('navigate'));
 }
 export function useLocation() {
   const read = () => location.pathname + location.search + location.hash;
   const [loc, setLoc] = useState(read);
+  const [visit, setVisit] = useState(0); // counts every navigation, even to the same address
   useEffect(() => {
-    const f = () => setLoc(read());
+    const f = () => { setLoc(read()); setVisit((v) => v + 1); };
     addEventListener('popstate', f); addEventListener('navigate', f);
     return () => { removeEventListener('popstate', f); removeEventListener('navigate', f); };
   }, []);
   const path = loc.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
-  return [path, loc];
+  return [path, loc, visit];
 }
 export function Link({ to, children, ...p }) {
   const go = (e) => {
@@ -162,7 +166,7 @@ function useActive(path) {
 }
 
 export function Header({ path }) {
-  const { config, openDemo } = useSite();
+  const { openDemo } = useSite();
   const [open, setOpen] = useState(false);
   const [hover, setHover] = useState('');
   const [scrolled, setScrolled] = useState(false);
@@ -228,9 +232,6 @@ export function Header({ path }) {
               ))}
             </div>
             <div className="nav-cta">
-              {config.appUrl
-                ? <a className="signin" href={config.appUrl} target="_blank" rel="noopener">Sign In</a>
-                : <Link className="signin" to="/#contact">Sign In</Link>}
               <button className="btn-ticket" onClick={openDemo}><span className="live-dot" aria-hidden="true" /><span>Try Live Demo</span><Icon n="i-arrow" /></button>
             </div>
           </nav>

@@ -16,7 +16,7 @@ const TITLES = {
 const getJson = (u) => fetch(u, { credentials: 'same-origin' }).then((r) => r.json()).catch(() => null);
 
 export function App() {
-  const [path, loc] = useLocation();
+  const [path, loc, visit] = useLocation();
   const [dlg, setDlg] = useState(false);
   const [site, setSite] = useState({ ready: false, config: {}, session: null, info: {} });
 
@@ -42,7 +42,7 @@ export function App() {
     r.content = TITLES[path] && path !== '/demo' ? 'index, follow' : 'noindex, nofollow';
     const id = location.hash.slice(1);
     requestAnimationFrame(() => (id ? document.getElementById(id)?.scrollIntoView() : window.scrollTo(0, 0)));
-  }, [loc]);
+  }, [loc, visit]);
 
   const page = path === '/' ? <Home />
     : path === '/demo' ? <DemoPage />

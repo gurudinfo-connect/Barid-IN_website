@@ -164,7 +164,7 @@ p{margin:0 0 1em}
 .head{display:grid;grid-template-columns:5fr 7fr;gap:1rem 3rem;align-items:end;margin-bottom:3rem}
 .head h2{margin:0}
 .head p{margin:0;color:var(--soft);font-size:1.08rem;max-width:42rem}
-.tabs{display:flex;gap:.3rem;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:2rem}
+.tabs{display:flex;gap:.3rem;overflow-x:auto;overflow-y:hidden;border-bottom:1px solid var(--line);margin-bottom:2rem}
 .tabs button{font:inherit;font-weight:700;background:none;border:0;border-bottom:3px solid transparent;padding:.8rem 1.1rem;color:var(--soft);cursor:pointer;white-space:nowrap;margin-bottom:-1px}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--blue)}
 .tabpanel{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:3rem;align-items:center}
